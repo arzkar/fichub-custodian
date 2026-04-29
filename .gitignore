@@ -1,0 +1,23 @@
+# Rust
+target/
+**/*.rs.bk
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project Specific
+*.sqlite
+*.sqlite-journal
+config.json
+gui_config.json
+
+# Tauri
+fichub-cli/src-tauri/target/
+fichub-cli/src-tauri/gen/

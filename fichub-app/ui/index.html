@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fichub Custodian</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Throttle Bar (Top of body for absolute visibility) -->
+    <div id="throttle-bar" class="throttle-bar hidden">
+      <div class="throttle-content">
+        <span class="icon">⚠️</span>
+        <span id="throttle-text">API Throttled by FicHub. Retry in <span id="throttle-timer">00:00</span></span>
+      </div>
+    </div>
+
+    <div id="onboarding" class="modal hidden">
+      <div class="onboarding-card glass">
+        <div class="onboarding-icon">
+          <img src="logo.png" alt="Logo" />
+        </div>
+        <h1>Fichub Custodian</h1>
+        <p>
+          Welcome to Fichub Custodian. To begin organizing your collection,
+          please select your Ebook Library root directory.
+        </p>
+
+        <div class="setup-form">
+          <div class="path-display-box" id="onboardingPathDisplay">
+            <span class="placeholder">No folder selected...</span>
+          </div>
+          <div class="onboarding-actions">
+            <button id="onboardingBrowseBtn" class="secondary-btn">
+              📁 Browse Folder
+            </button>
+            <button id="savePathBtn" class="primary-btn hidden">
+              Initialize Library
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Book Modal -->
+    <div id="add-book-modal" class="modal hidden">
+      <div class="modal-content glass wide-modal">
+        <header class="modal-header">
+          <h2>Add New Books</h2>
+          <button class="close-modal" id="closeAddModal">×</button>
+        </header>
+        <p class="modal-sub">
+          Enter URLs (one per line) or load from a text file.
+        </p>
+        <textarea
+          id="urlInput"
+          placeholder="https://archiveofourown.org/works/..."
+        ></textarea>
+
+        <div class="modal-actions-row">
+          <button id="loadFileBtn" class="secondary-btn">📁 Load File</button>
+          <div class="format-selection">
+            <span>Download Formats:</span>
+            <label><input type="checkbox" value="epub" checked /> EPUB</label>
+            <label><input type="checkbox" value="mobi" /> MOBI</label>
+            <label><input type="checkbox" value="pdf" /> PDF</label>
+            <label><input type="checkbox" value="html" /> HTML</label>
+          </div>
+        </div>
+        <button id="startDownloadBtn" class="primary-btn">
+          Start Processing
+        </button>
+      </div>
+    </div>
+
+    <!-- Delete Modal -->
+    <div id="delete-modal" class="modal hidden">
+      <div class="modal-content glass" style="max-width: 450px">
+        <h2>Delete Selection</h2>
+        <p class="modal-sub">
+          Do you want to delete the physical files only, or also remove their
+          records from the library?
+        </p>
+        <div
+          class="modal-actions-row"
+          style="margin-top: 24px; margin-bottom: 0"
+        >
+          <button id="deleteCancelBtn" class="secondary-btn">Cancel</button>
+          <div style="display: flex; gap: 12px">
+            <button
+              id="deleteFileOnlyBtn"
+              class="primary-btn"
+              style="
+                background: var(--sidebar-bg);
+                border: 1px solid var(--border-color);
+                color: var(--text-primary);
+              "
+            >
+              Files Only
+            </button>
+            <button
+              id="deleteBothBtn"
+              class="primary-btn"
+              style="background: #ff4a4a"
+            >
+              Delete Both
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Throttle Modal -->
+    <div id="throttle-modal" class="modal hidden">
+      <div class="modal-content glass" style="max-width: 420px">
+        <h2>Update Options</h2>
+        <p class="modal-sub" style="margin-bottom: 20px">Some fics are being skipped. Choose what to include:</p>
+
+        <div id="completedCheckRow" class="hidden" style="margin-bottom: 14px">
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; cursor:pointer">
+            <input type="checkbox" id="forceCompletedCheckbox" style="width:16px;height:16px;accent-color:var(--accent);" />
+            <span>Include completed fics <span id="completedCountLabel" style="color:var(--text-secondary); font-size:12px"></span></span>
+          </label>
+        </div>
+
+        <div id="recentCheckRow" class="hidden" style="margin-bottom: 14px">
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; cursor:pointer">
+            <input type="checkbox" id="forceRecentCheckbox" style="width:16px;height:16px;accent-color:var(--accent);" />
+            <span>Include recently checked fics <span id="recentCountLabel" style="color:var(--text-secondary); font-size:12px"></span></span>
+          </label>
+        </div>
+
+        <div class="modal-actions-row" style="margin-top: 24px; margin-bottom: 0">
+          <button id="throttleCancelBtn" class="secondary-btn">Cancel</button>
+          <button id="throttleRunBtn" class="primary-btn">Run Update</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reindex Modal -->
+    <div id="reindex-modal" class="modal hidden">
+      <div class="modal-content glass" style="max-width: 450px">
+        <h2>Reindex Library</h2>
+        <p class="modal-sub">
+          Synchronize your files with the database. You can optionally provide a
+          legacy SQLite database to import metadata and save API calls.
+        </p>
+
+        <div class="form-group" style="margin-top: 20px">
+          <label>Legacy Database Path (Optional)</label>
+          <div class="input-with-button">
+            <input
+              type="text"
+              id="legacyDbInput"
+              placeholder="/path/to/Ranma.sqlite"
+            />
+            <button id="browseLegacyDbBtn">Browse</button>
+          </div>
+        </div>
+
+        <div
+          class="modal-actions-row"
+          style="margin-top: 24px; margin-bottom: 0"
+        >
+          <button id="reindexCancelBtn" class="secondary-btn">Cancel</button>
+          <button id="reindexStartBtn" class="primary-btn">
+            Start Reindex
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="app-container" id="app" style="display: none">
+      <nav class="sidebar glass">
+        <div class="sidebar-top">
+          <h3>Custodian</h3>
+          <ul>
+            <li data-tab="db" class="active">❖ My Books</li>
+            <li data-tab="updates">
+              ⚡ Updates <span id="update-badge" class="notif hidden">0</span>
+            </li>
+            <li data-tab="fs">🗂️ Explorer</li>
+            <li data-tab="debug">📜 Debug Log</li>
+          </ul>
+        </div>
+        <div class="sidebar-bottom">
+          <ul>
+            <li data-tab="settings">⚙️ Settings</li>
+          </ul>
+        </div>
+      </nav>
+
+      <main class="content">
+        <!-- HEADER -->
+        <header class="top-header">
+          <div class="header-left">
+            <h1 id="view-title">My Books</h1>
+            <select id="view-mode-selector" class="view-mode-dropdown">
+              <option value="title">By Title</option>
+              <option value="author">By Author</option>
+              <option value="fandom">By Fandom</option>
+            </select>
+          </div>
+          <div class="header-center">
+            <button id="globalFetchBtn" class="icon-btn-secondary">
+              🚀 Fetch All
+            </button>
+            <button id="globalPullBtn" class="icon-btn-secondary">
+              📥 Pull All
+            </button>
+            <button id="globalReindexBtn" class="icon-btn-secondary">
+              🔄 Reindex
+            </button>
+          </div>
+          <div class="header-right">
+            <!-- Column Picker -->
+            <div class="column-picker-wrap">
+              <button id="toggleColumnPickerBtn" class="icon-btn-secondary">
+                ⚙️ Columns
+              </button>
+              <div id="columnPickerDropdown" class="dropdown-menu glass hidden">
+                <h4>Show/Hide Columns</h4>
+                <div id="columnList" class="column-checkbox-list">
+                  <!-- Dynamic labels -->
+                </div>
+              </div>
+            </div>
+
+            <div class="search-wrap">
+              <input
+                type="text"
+                id="globalSearch"
+                class="search-bar"
+                placeholder="Search library..."
+              />
+            </div>
+            <button id="openAddModalBtn" class="icon-btn-primary">
+              <span>+</span> Add Book
+            </button>
+          </div>
+        </header>
+
+        <!-- BREADCRUMBS -->
+        <div id="breadcrumbs" class="breadcrumbs hidden">
+          <span class="crumb-root" id="crumbBack">Library</span>
+          <span class="crumb-separator">/</span>
+          <span class="crumb-active" id="activeCrumb">Author Name</span>
+        </div>
+
+        <!-- VIEW: DATABASE -->
+        <div id="view-db" class="view active-view">
+          <div class="grid-container">
+            <table class="data-table">
+              <thead id="tableHead">
+                <!-- Dynamic -->
+              </thead>
+              <tbody id="booksBody">
+                <!-- Dynamic -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VIEW: UPDATES -->
+        <div id="view-updates" class="view hidden-view">
+          <div class="view-actions">
+            <button id="fetchUpdatesBtn" class="secondary-btn">
+              Fetch Metadata
+            </button>
+            <button id="pullAllUpdatesBtn" class="primary-btn">
+              Pull All Updates
+            </button>
+          </div>
+          <div class="grid-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="selectAllUpdates" /></th>
+                  <th>Title</th>
+                  <th>Current</th>
+                  <th>Latest</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="updatesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VIEW: FILE SYSTEM -->
+        <div id="view-fs" class="view hidden-view">
+          <div id="fsBreadcrumbs" class="breadcrumbs">
+            <!-- Dynamic -->
+          </div>
+          <div class="grid-container">
+            <table class="data-table mac-finder-table">
+              <thead>
+                <tr>
+                  <th style="width: 50%">Name</th>
+                  <th style="width: 25%">Date Modified</th>
+                  <th style="width: 15%">Size</th>
+                  <th style="width: 10%">Kind</th>
+                </tr>
+              </thead>
+              <tbody id="fsBody"></tbody>
+            </table>
+
+            <div id="fsBooksContainer" class="hidden" style="margin-top: 32px">
+              <h3
+                style="
+                  color: var(--text-secondary);
+                  margin-bottom: 8px;
+                  font-size: 11px;
+                  text-transform: uppercase;
+                "
+              >
+                Documents
+              </h3>
+              <table class="data-table" id="fsBooksTable">
+                <thead id="fsBooksHead">
+                  <!-- Dynamic -->
+                </thead>
+                <tbody id="fsBooksBody">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW: SETTINGS -->
+        <div id="view-settings" class="view hidden-view">
+          <div class="settings-container glass">
+            <section class="settings-section">
+              <h4>Library Configuration</h4>
+              <div class="form-group">
+                <label>Root Library Path</label>
+                <div class="input-with-button">
+                  <input type="text" id="set-library-path" />
+                  <button id="browsePathBtn">Browse</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Filename Format</label>
+                <input
+                  type="text"
+                  id="set-filename-format"
+                  placeholder="[fandom]/[author]/[title]"
+                />
+                <small
+                  >Available tags: [title], [author], [fandom], [series],
+                  [chapters], [words]</small
+                >
+              </div>
+            </section>
+
+            <section class="settings-section">
+              <h4>API & Connectivity</h4>
+              <div class="form-group">
+                <label>FicHub API Key</label>
+                <input
+                  type="password"
+                  id="set-api-key"
+                  placeholder="Enter key for authenticated features"
+                />
+              </div>
+            </section>
+
+            <button id="saveSettingsBtn" class="primary-btn">
+              Save Changes
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW: DEBUG LOG -->
+        <div id="view-debug" class="view hidden-view">
+          <div class="view-actions">
+            <button id="exportLogsBtn" class="secondary-btn">
+              💾 Export Log File
+            </button>
+            <button id="clearLogsBtn" class="secondary-btn">
+              🗑️ Clear View
+            </button>
+            <div
+              style="
+                margin-left: auto;
+                font-size: 11px;
+                color: var(--text-secondary);
+              "
+            ></div>
+          </div>
+          <div class="debug-container">
+            <div id="debugLogList" class="log-area">
+              <!-- Logs streamed here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- SELECTION TOOLBAR -->
+        <div id="selection-toolbar" class="selection-toolbar hidden">
+          <span id="selection-count">3 items selected</span>
+          <div class="toolbar-actions">
+            <button id="bulkFetchBtn">Fetch Metadata</button>
+            <button id="bulkPullBtn" class="accent-text">Pull Updates</button>
+            <button id="bulkDeleteBtn" style="color: #ff4a4a">Delete</button>
+            <button id="bulkCancelBtn">Cancel</button>
+          </div>
+        </div>
+
+        <!-- STATUS BAR -->
+        <footer class="status-bar glass">
+          <div id="status-text">Ready</div>
+          <div id="progress-container" class="hidden">
+            <div id="progress-bar"></div>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <!-- Tauri v2 bindings -->
+    <script>
+      (function () {
+        try {
+          const tauri = window.__TAURI__ || {};
+          const core = tauri.core || tauri;
+
+          window.invoke =
+            core.invoke ||
+            (() => {
+              console.error("Invoke not found");
+              return Promise.reject("Invoke not found");
+            });
+
+          // Tauri v2: listen is at __TAURI__.event.listen
+          const eventModule = tauri.event || (tauri.v2 ? tauri.v2.event : null);
+          window.listen = (eventModule && eventModule.listen)
+            ? (name, cb) => eventModule.listen(name, cb) // Simple wrapper to ensure correct this context
+            : (() => {
+                console.error("CRITICAL: listen() function not found in Tauri modules!", tauri);
+                return Promise.reject("Listen not found");
+              });
+          console.log("Tauri bridge initialized. listen is ready.");
+
+        } catch (e) {
+          console.error("Tauri binding failed:", e);
+        }
+      })();
+    </script>
+
+    <script src="main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "productName": "fichub-gui",
+  "version": "0.1.0",
+  "identifier": "com.fichub.gui",
+  "build": {
+    "frontendDist": "./ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "title": "Codex Book Manager",
+        "width": 1200,
+        "height": 800,
+        "transparent": true,
+        "decorations": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "icon": [
+      "icons/icon.png"
+    ]
+  }
+}

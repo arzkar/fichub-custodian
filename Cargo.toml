@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "fichub-metadata",
+    "fichub-core",
+    "fichub-app"
+]
+resolver = "2"
